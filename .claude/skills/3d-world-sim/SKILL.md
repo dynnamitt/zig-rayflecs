@@ -20,7 +20,7 @@ file of the same name, wired with `addImport` in `build.zig`:
 
 | module | imports | holds |
 |---|---|---|
-| `core` | nothing | math and data: vectors, frustum, noise, chunk reader, mesh vertex arrays, streaming plan, ground rule |
+| `core` | none | vectors, frustum, noise, chunk reader, meshes, streaming plan, ground rule |
 | `game` | `zflecs`, `core` | components, systems, `register(world, …)` |
 | exe | `raylib`, `zflecs`, `core`, `game` | window, frame loop, input → intent, `render/` |
 
@@ -49,11 +49,15 @@ both in `main.zig`. If something can't work the same on both, change the approac
 
   ```js
   function sendKey(type, letter) {
-    var e = new KeyboardEvent(type, { key: letter.toLowerCase(), code: "Key" + letter, bubbles: true });
+    var e = new KeyboardEvent(type,
+      { key: letter.toLowerCase(), code: "Key" + letter, bubbles: true });
     Object.defineProperty(e, "keyCode", { get: function () { return letter.charCodeAt(0); } });
     window.dispatchEvent(e);
   }
-  function pressKey(letter) { sendKey("keydown", letter); setTimeout(function () { sendKey("keyup", letter); }, 60); }
+  function pressKey(letter) {
+    sendKey("keydown", letter);
+    setTimeout(function () { sendKey("keyup", letter); }, 60);
+  }
   ```
 
 - **State the page shows comes from an exported getter**
@@ -163,7 +167,8 @@ The FFI crate is a C ABI shim with no logic. In `build.zig` (one function, e.g. 
 
   ```glsl
   float d = length(vertexTexCoord - viewPos.xz);          // prop centre
-  gl_Position = (d >= showRange.x && d < showRange.y) ? mvp * vec4(vertexPosition, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  bool show = d >= showRange.x && d < showRange.y;
+  gl_Position = show ? mvp * vec4(vertexPosition, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); // off-clip
   ```
 
   Optionally cut small props sooner: zig-fatmile packs each prop's size into
@@ -237,10 +242,10 @@ The FFI crate is a C ABI shim with no logic. In `build.zig` (one function, e.g. 
 
 | Mistake | Fix |
 |---|---|
-| `@import("raylib")` in `core`/`game` "just for `Vector3`" | own `Vec3` in `core`; convert in `render/` |
-| `if (builtin.os.tag == .emscripten)` in game code | change the approach; only the loop driver and allocator differ |
+| `@import("raylib")` in `core`/`game` for `Vector3` | own `Vec3` in `core`; convert in `render/` |
+| `os.tag == .emscripten` in game code | change the approach; only loop and allocator differ |
 | Shader `#version` chosen by build target | choose by `rlGetVersion()` |
-| Mouse delta applied on the press frame | `Drag`: zero motion when the pointer changes or goes down |
+| Mouse delta applied on the press frame | `Drag`: zero motion on pointer change or press |
 | `load == keep` radius | `keep > load`, or border walks thrash loads |
 | Fog end beyond the loaded radius | assert `fog_end <= min_loaded_radius` |
 | Placement from one global RNG | key by (seed, cell, stream) |
