@@ -7,4 +7,5 @@ zig-pkg/
 .agents/
 .claude/skills/*
 !.claude/skills/zig-ray-flecs/
+!.claude/skills/3d-world-sim/
 .claude/worktrees/

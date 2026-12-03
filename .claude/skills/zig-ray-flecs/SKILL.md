@@ -5,10 +5,10 @@ description: Setup check for this Zig + raylib + Flecs (zflecs) repo. Lists the 
 
 # zig-ray-flecs: skill and LSP sentinel
 
-The repo doesn't commit the third-party skills it uses. `.claude/skills/*` is gitignored,
-except for this skill. `skills-lock.json` pins each skill's source and commit, so every
-machine installs the same versions. This skill checks what is missing and suggests the fix.
-Suggest commands to the user. Don't install anything unasked: installs write to the user's
+The repo doesn't commit the third-party skills it uses. `.claude/skills/*` is gitignored, except
+for this skill and `3d-world-sim`. `skills-lock.json` pins each skill's source and commit, so
+every machine installs the same versions. This skill checks what is missing and suggests the
+fix. Suggest commands to the user. Don't install anything unasked: installs write to the user's
 machine and pull third-party content.
 
 ## 1. Check the skills
