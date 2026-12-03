@@ -1,6 +1,6 @@
 ---
 name: 3d-world-sim
-description: Use when this raylib-zig + zflecs scaffold grows from its 2D ball demo into a 3D world — first-person camera, terrain chunks streamed round the player, procedurally placed props, LOD, fog, frustum culling, mouse/touch/gamepad look, walking and collision, an external terrain generator (e.g. a Rust crate), or browser buttons that drive the game — on raylib-zig + zflecs, native and wasm32-emscripten alike.
+description: Patterns and pitfalls for growing this raylib-zig + zflecs scaffold from its 2D ball demo into a streamed 3D world, native and wasm32-emscripten alike. Use whenever the work touches a first-person camera, terrain chunks streamed round the player, procedurally placed props, LOD, fog, frustum culling, mouse/touch/gamepad look, walking and collision, an external terrain generator (e.g. a Rust crate), or browser buttons that drive the game, even if the user doesn't say "3D world".
 ---
 
 # 3d-world-sim
@@ -24,10 +24,10 @@ file of the same name, wired with `addImport` in `build.zig`:
 | `game` | `zflecs`, `core` | components, systems, `register(world, …)` |
 | exe | `raylib`, `zflecs`, `core`, `game` | window, frame loop, input → intent, `render/` |
 
-- **Never import raylib from `core` or `game`.** Make both test roots (turn
-  `build.zig`'s single `sim_tests` into a loop over module roots), so everything that doesn't draw is tested with no
-  window or GPU. Test systems by stepping a test world with a stub (e.g. a stub
-  ground).
+- **Never import raylib from `core` or `game`.** Make both test roots
+  (turn `build.zig`'s single `sim_tests` into a loop over module roots), so
+  everything that doesn't draw is tested with no window or GPU. Test systems
+  by stepping a test world with a stub (e.g. a stub ground).
 - **`render/` only reads** ECS data and `core` types, so the renderer can be
   swapped.
 - One concern per file. A file that is one type is named after it
@@ -56,8 +56,10 @@ both in `main.zig`. If something can't work the same on both, change the approac
   function pressKey(letter) { sendKey("keydown", letter); setTimeout(function () { sendKey("keyup", letter); }, 60); }
   ```
 
-- **State the page shows comes from an exported getter** (`export fn <app>_<state>() bool` in `main.zig`, listed as
-  `_<app>_<state>` in `EXPORTED_FUNCTIONS` in `build.zig`; prefix it with the repo's own name), read each `requestAnimationFrame`. Natively nothing calls it.
+- **State the page shows comes from an exported getter**
+  (`export fn <app>_<state>() bool` in `main.zig`, listed as `_<app>_<state>`
+  in `EXPORTED_FUNCTIONS` in `build.zig`; prefix it with the repo's own name),
+  read each `requestAnimationFrame`. Natively nothing calls it.
 - Stop `mousemove` over the page's buttons in a capture listener registered
   before GLFW's, or the in-game pointer chases the mouse onto them.
 - Canvas: `touch-action: none`, fixed `100vw × 100vh`, `FLAG_WINDOW_RESIZABLE`
@@ -78,6 +80,10 @@ both in `main.zig`. If something can't work the same on both, change the approac
   held last frame (`zig-fatmile:src/core/Drag.zig`):
 
   ```zig
+  pub const Pointer = union(enum) { mouse, touch: i32 };
+  pub const Held = struct { by: Pointer, at: [2]f32 };
+  held: ?Held = null,
+
   pub fn update(d: *Drag, now: ?Held) [2]f32 {
       const last = d.held;
       d.held = now;
@@ -188,6 +194,8 @@ The FFI crate is a C ABI shim with no logic. In `build.zig` (one function, e.g. 
   (zig-fatmile keys on its hex cell's `q, r`; `zig-fatmile:src/core/Rng.zig`):
 
   ```zig
+  inner: std.Random.DefaultPrng,
+
   pub fn init(seed: u32, cell: [2]i32, stream: u8) Rng {
       const key = [_]i32{ cell[0], cell[1], stream };
       return .{ .inner = .init(std.hash.Wyhash.hash(seed, std.mem.asBytes(&key))) };
